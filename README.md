@@ -26,6 +26,7 @@ This fork adds tracking of precious metals and crypto assets, mainly for a self-
 - **Per-asset price charts** with markers for every dated buy/sell transaction.
 - **Date-unknown transactions**: the acquisition date is optional; such transactions count in balances and valuation but get no chart marker.
 - **Privacy / offline mode**: `[network] offline_mode = true` (env `EBK_NETWORK_OFFLINE_MODE=true`) switches off all outbound fetching (exchange rates, asset prices, map, gravatar). See [docs/OFFLINE.md](docs/OFFLINE.md) for the full inventory of outbound requests and how to verify it; the design of assets, prices and charts is in [docs/ASSETS.md](docs/ASSETS.md).
+- **iOS Shortcut (quick expense)**: a tiny API (`/api/v1/shortcuts/*`) on top of API tokens lets an iPhone Shortcut add an expense after three prompts (amount, title, category). Step-by-step guide in Polish: [docs/IOS_SHORTCUT.md](docs/IOS_SHORTCUT.md).
 
 ### Build and run the Docker image from this fork
 The image is built from the repository root with the unchanged upstream `Dockerfile` (stage 1 builds the Go backend, stage 2 the Vue frontend, stage 3 is a small Alpine image that runs as user/group `1000:1000`):

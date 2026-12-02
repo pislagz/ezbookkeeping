@@ -393,6 +393,11 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/accounts/sub_account/delete.json", bindApi(api.Accounts.SubAccountDeleteHandler, config))
 
 			// Transactions
+			// Shortcuts (quick expense for iOS Shortcuts)
+			apiV1Route.GET("/shortcuts/expense_categories.json", bindApi(api.Shortcuts.ExpenseCategoriesHandler, config))
+			apiV1Route.GET("/shortcuts/accounts.json", bindApi(api.Shortcuts.AccountsHandler, config))
+			apiV1Route.POST("/shortcuts/expense.json", bindApi(api.Shortcuts.ExpenseCreateHandler, config))
+
 			apiV1Route.GET("/transactions/count.json", bindApi(api.Transactions.TransactionCountHandler, config))
 			apiV1Route.GET("/transactions/list.json", bindApi(api.Transactions.TransactionListHandler, config))
 			apiV1Route.GET("/transactions/list/by_month.json", bindApi(api.Transactions.TransactionMonthListHandler, config))

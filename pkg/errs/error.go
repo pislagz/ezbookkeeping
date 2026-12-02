@@ -48,6 +48,7 @@ const (
 	NormalSubcategoryUserCustomIcon         = 20
 	NormalSubcategoryImportPreset           = 21
 	NormalSubcategoryAssetPrice             = 22
+	NormalSubcategoryShortcut               = 23
 )
 
 // Error represents the specific error returned to user
