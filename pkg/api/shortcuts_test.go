@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -63,6 +64,24 @@ func TestParseShortcutAmountValue(t *testing.T) {
 
 	_, err = parseShortcutAmountValue(12.345)
 	assert.Equal(t, errShortcutAmountTooPrecise, err)
+
+	actual, err = parseShortcutAmountValue(json.Number("7.5"))
+	assert.Nil(t, err)
+	assert.Equal(t, int64(750), actual)
+}
+
+func TestParseShortcutAmountValue_FromJsonBody(t *testing.T) {
+	for body, expected := range map[string]int64{
+		"{\"amount\": 12.5, \"title\": \"a\"}":         1250,
+		"{\"amount\": 40, \"title\": \"a\"}":           4000,
+		"{\"amount\": \"1 234,56\", \"title\": \"a\"}": 123456,
+	} {
+		var req models.ShortcutExpenseCreateRequest
+		assert.Nil(t, json.Unmarshal([]byte(body), &req))
+		actual, err := parseShortcutAmountValue(req.Amount)
+		assert.Nil(t, err, body)
+		assert.Equal(t, expected, actual, body)
+	}
 }
 
 func testShortcutCategories() []*shortcutCategory {

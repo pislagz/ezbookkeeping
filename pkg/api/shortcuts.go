@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -473,6 +474,8 @@ func parseShortcutAmountValue(value any) (int64, *errs.Error) {
 		return 0, errShortcutAmountMissing
 	case string:
 		return parseShortcutAmount(v)
+	case json.Number:
+		return parseShortcutAmount(v.String())
 	case float64:
 		return parseShortcutAmount(strconv.FormatFloat(v, 'f', -1, 64))
 	case int:
