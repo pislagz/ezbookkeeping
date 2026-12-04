@@ -395,6 +395,7 @@ func startWebServer(c *core.CliContext) error {
 			// Transactions
 			// Shortcuts (quick expense for iOS Shortcuts)
 			apiV1Route.GET("/shortcuts/expense_categories.json", bindApi(api.Shortcuts.ExpenseCategoriesHandler, config))
+			apiV1Route.GET("/shortcuts/expense_category_tree.json", bindApi(api.Shortcuts.ExpenseCategoryTreeHandler, config))
 			apiV1Route.GET("/shortcuts/accounts.json", bindApi(api.Shortcuts.AccountsHandler, config))
 			apiV1Route.POST("/shortcuts/expense.json", bindApi(api.Shortcuts.ExpenseCreateHandler, config))
 
