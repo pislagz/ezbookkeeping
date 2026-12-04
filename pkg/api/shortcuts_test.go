@@ -110,6 +110,53 @@ func TestBuildShortcutCategories(t *testing.T) {
 	assert.Equal(t, []string{"Jedzenie / Sklep", "Jedzenie / Kawiarnia", "Transport / Sklep", "Transport / Paliwo"}, names)
 }
 
+func TestBuildShortcutCategoryTree(t *testing.T) {
+	tree := buildShortcutCategoryTree(testShortcutCategories())
+
+	assert.Equal(t, []string{"Jedzenie", "Transport"}, tree.Categories)
+	assert.Equal(t, map[string][]string{
+		"Jedzenie":  {"Sklep", "Kawiarnia"},
+		"Transport": {"Sklep", "Paliwo"},
+	}, tree.Subcategories)
+
+	empty := buildShortcutCategoryTree(nil)
+	assert.Equal(t, []string{}, empty.Categories)
+	assert.Equal(t, map[string][]string{}, empty.Subcategories)
+}
+
+func TestShortcutCategoryInput(t *testing.T) {
+	assert.Equal(t, "Jedzenie", shortcutCategoryInput("Jedzenie", ""))
+	assert.Equal(t, "Jedzenie", shortcutCategoryInput("Jedzenie", "  "))
+	assert.Equal(t, "Jedzenie / Kawiarnia", shortcutCategoryInput("Jedzenie", "Kawiarnia"))
+	assert.Equal(t, "Paliwo", shortcutCategoryInput("", "Paliwo"))
+
+	c, err := resolveShortcutCategory(testShortcutCategories(), shortcutCategoryInput("transport", " sklep "))
+	assert.Nil(t, err)
+	assert.Equal(t, int64(5), c.Id)
+}
+
+func TestResolveShortcutCategory_ParentWithSingleSub(t *testing.T) {
+	categories := buildShortcutCategories([]*models.TransactionCategory{
+		{CategoryId: 1, Type: models.CATEGORY_TYPE_EXPENSE, Name: "Dom", DisplayOrder: 1},
+		{CategoryId: 2, Type: models.CATEGORY_TYPE_EXPENSE, ParentCategoryId: 1, Name: "Rachunki", DisplayOrder: 1},
+		{CategoryId: 3, Type: models.CATEGORY_TYPE_EXPENSE, ParentCategoryId: 1, Name: "Ukryta", DisplayOrder: 2, Hidden: true},
+		{CategoryId: 4, Type: models.CATEGORY_TYPE_EXPENSE, Name: "Jedzenie", DisplayOrder: 2},
+		{CategoryId: 5, Type: models.CATEGORY_TYPE_EXPENSE, ParentCategoryId: 4, Name: "Sklep", DisplayOrder: 1},
+		{CategoryId: 6, Type: models.CATEGORY_TYPE_EXPENSE, ParentCategoryId: 4, Name: "Kawiarnia", DisplayOrder: 2},
+	})
+
+	c, err := resolveShortcutCategory(categories, "dom")
+	assert.Nil(t, err)
+	assert.Equal(t, int64(2), c.Id)
+
+	_, err = resolveShortcutCategory(categories, "Jedzenie")
+	assert.Equal(t, errShortcutCategoryAmbiguous, err)
+
+	tree := buildShortcutCategoryTree(categories)
+	assert.Equal(t, []string{"Dom", "Jedzenie"}, tree.Categories)
+	assert.Equal(t, []string{"Rachunki"}, tree.Subcategories["Dom"])
+}
+
 func TestResolveShortcutCategory(t *testing.T) {
 	categories := testShortcutCategories()
 

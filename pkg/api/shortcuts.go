@@ -69,9 +69,10 @@ var (
 
 // shortcutCategory is a selectable expense sub-category
 type shortcutCategory struct {
-	Id       int64
-	Name     string // sub-category name
-	FullName string // "<Parent> / <Sub>"
+	Id         int64
+	Name       string // sub-category name
+	ParentName string // parent category name
+	FullName   string // "<Parent> / <Sub>"
 }
 
 // shortcutAccount is a selectable account
@@ -98,6 +99,18 @@ func (a *ShortcutsApi) ExpenseCategoriesHandler(c *core.WebContext) (any, *errs.
 	}
 
 	return result, nil
+}
+
+// ExpenseCategoryTreeHandler returns the selectable expense categories as two levels: parent names (in app order) and sub-category names for each parent
+func (a *ShortcutsApi) ExpenseCategoryTreeHandler(c *core.WebContext) (any, *errs.Error) {
+	uid := c.GetCurrentUid()
+	categories, err := a.getShortcutCategories(c, uid)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return buildShortcutCategoryTree(categories), nil
 }
 
 // AccountsHandler returns the selectable accounts as a list of strings
@@ -158,7 +171,7 @@ func (a *ShortcutsApi) ExpenseCreateHandler(c *core.WebContext) (any, *errs.Erro
 		return nil, categoriesErr
 	}
 
-	category, resolveErr := resolveShortcutCategory(categories, req.Category)
+	category, resolveErr := resolveShortcutCategory(categories, shortcutCategoryInput(req.Category, req.Subcategory))
 
 	if resolveErr != nil {
 		return nil, resolveErr
@@ -303,14 +316,46 @@ func buildShortcutCategories(all []*models.TransactionCategory) []*shortcutCateg
 
 		for _, sub := range subs {
 			result = append(result, &shortcutCategory{
-				Id:       sub.CategoryId,
-				Name:     sub.Name,
-				FullName: parent.Name + shortcutPathSeparator + sub.Name,
+				Id:         sub.CategoryId,
+				Name:       sub.Name,
+				ParentName: parent.Name,
+				FullName:   parent.Name + shortcutPathSeparator + sub.Name,
 			})
 		}
 	}
 
 	return result
+}
+
+// buildShortcutCategoryTree groups the selectable sub-categories by parent name, keeping the app display order; parents without visible sub-categories are skipped
+func buildShortcutCategoryTree(categories []*shortcutCategory) *models.ShortcutExpenseCategoryTreeResponse {
+	result := &models.ShortcutExpenseCategoryTreeResponse{
+		Categories:    make([]string, 0),
+		Subcategories: make(map[string][]string),
+	}
+
+	for _, category := range categories {
+		if _, exists := result.Subcategories[category.ParentName]; !exists {
+			result.Categories = append(result.Categories, category.ParentName)
+		}
+
+		result.Subcategories[category.ParentName] = append(result.Subcategories[category.ParentName], category.Name)
+	}
+
+	return result
+}
+
+// shortcutCategoryInput combines the category and the optional sub-category field into one lookup name
+func shortcutCategoryInput(category string, subcategory string) string {
+	if strings.TrimSpace(subcategory) == "" {
+		return category
+	}
+
+	if strings.TrimSpace(category) == "" {
+		return subcategory
+	}
+
+	return category + shortcutPathSeparator + subcategory
 }
 
 // buildShortcutAccounts returns visible accounts which can hold an expense (no parent accounts with sub-accounts)
@@ -385,7 +430,7 @@ func normalizeShortcutName(name string) string {
 	return strings.ToLower(strings.Join(parts, shortcutPathSeparator))
 }
 
-// resolveShortcutCategory finds the category by full path or unique sub-category name; empty input selects the first one
+// resolveShortcutCategory finds the category by full path, unique sub-category name or the name of a parent with exactly one sub-category; empty input selects the first one
 func resolveShortcutCategory(categories []*shortcutCategory, input string) (*shortcutCategory, *errs.Error) {
 	if len(categories) == 0 {
 		return nil, errShortcutNoExpenseCategory
@@ -407,6 +452,21 @@ func resolveShortcutCategory(categories []*shortcutCategory, input string) (*sho
 
 	for _, category := range categories {
 		if normalizeShortcutName(category.Name) == key {
+			if found != nil {
+				return nil, errShortcutCategoryAmbiguous
+			}
+
+			found = category
+		}
+	}
+
+	if found != nil {
+		return found, nil
+	}
+
+	// a parent category name alone is accepted when the parent has exactly one visible sub-category
+	for _, category := range categories {
+		if normalizeShortcutName(category.ParentName) == key {
 			if found != nil {
 				return nil, errShortcutCategoryAmbiguous
 			}
